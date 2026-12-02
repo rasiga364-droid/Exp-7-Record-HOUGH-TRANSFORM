@@ -15,162 +15,69 @@ Anaconda – Python 3.7 Jupyter Notebook / VS Code OpenCV (cv2) NumPy Matplotlib
 Name: Rasiga S Register No: 212225220081
 
 # Algorithm & Explanation
-# Step 1: Import Libraries
+# Step1:
+Import all the necessary modules for the program.
+
+# Step2:
+Load a image using imread() from cv2 module.
+
+# Step3:
+Convert the image to grayscale.
+
+# Step4:
+Using Canny operator from cv2,detect the edges of the image.
+
+# Step5:
+Using the HoughLinesP(),detect line co-ordinates for every points in the images.Using For loop,draw the lines on the found co-ordinates.Display the image.
+
+# Program
+Developed By
+Name: Rasiga S
+Register No: 212225220081
+# Input image and grayscale image
 ```
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
+image = cv2.imread('Tiger.jpg')  # Replace with your image path
+plt.imshow(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
+plt.title('Input Image')
+plt.axis('off')
 ```
-# Step 2: Read the Image
+<img width="577" height="357" alt="image" src="https://github.com/user-attachments/assets/3e5ed23e-c303-438b-8d2b-b2ead0d1653d" />
 ```
-img = cv2.imread("chess.png")
-Step 3: Convert to Grayscale
-gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+plt.imshow(gray_image, cmap='gray')
+plt.title('Grayscale Image')
+plt.axis('off')
 ```
 
-# Step 4: Display Images
-```
-plt.subplot(1, 2, 1)
-plt.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-plt.title("Original Image")
-plt.axis("off")
+<img width="615" height="376" alt="image" src="https://github.com/user-attachments/assets/ab53d589-b937-425f-bb58-6eca9b8580c5" />
 
-plt.subplot(1, 2, 2)
-plt.imshow(gray, cmap="gray")
-plt.title("Grayscale Image")
-plt.axis("off")
-plt.show()
+# Canny Edge detector output
 ```
-# Step 5: Thresholding
+gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+plt.imshow(gray_image, cmap='gray')
+plt.title('Grayscale Image')
+plt.axis('off')
 ```
-threshold = int(np.percentile(gray, 90))
-print("Threshold used:", threshold)
-_, thresh = cv2.threshold(gray, threshold, 255, cv2.THRESH_BINARY)
 
-plt.figure(figsize=(6, 5))
-plt.imshow(thresh, cmap="gray")
-plt.title("Thresholded Image")
-plt.axis("off")
-plt.show()
+<img width="511" height="312" alt="image" src="https://github.com/user-attachments/assets/3a9825b5-c8b9-4eaa-be3c-2868e2700d8c" />
+
+# Display the result of Hough transform
 ```
-# Step 6: Region of Interest (ROI)
-```
-height, width = thresh.shape
-
-# Trapezoid covering the road ahead
-polygon = np.array([[
-    (0, height),
-    (width, height),
-    (int(0.55 * width), int(0.6 * height)),
-    (int(0.45 * width), int(0.6 * height))
-]], dtype=np.int32)
-
-mask = np.zeros_like(thresh)
-cv2.fillPoly(mask, polygon, 255)
-masked = cv2.bitwise_and(thresh, mask)
-
-plt.figure(figsize=(6, 5))
-plt.imshow(masked, cmap="gray")
-plt.title("ROI Masked Image")
-plt.axis("off")
-plt.show()
-```
-# Step 7: Edge Detection (Canny)
-```
-edges = cv2.Canny(masked, 50, 150)
-
-plt.figure(figsize=(6, 5))
-plt.imshow(edges, cmap="gray")
-plt.title("Edge Detected Image")
-plt.axis("off")
-plt.show()
-Step 8: Gaussian Blur
-blur = cv2.GaussianBlur(edges, (5, 5), 0)
-
-plt.figure(figsize=(6, 5))
-plt.imshow(blur, cmap="gray")
-plt.title("Smoothed Image")
-plt.axis("off")
-plt.show()
-```
-# Step 9: Hough Transform
-```lines = cv2.HoughLinesP(blur, 1, np.pi / 180, threshold=50,
-                        minLineLength=50, maxLineGap=150)
-
-line_img = np.zeros_like(img)
-if lines is not None:
-    lines = lines.reshape(-1, 4)
-    for x1, y1, x2, y2 in lines:
-        cv2.line(line_img, (x1, y1), (x2, y2), (0, 255, 0), 3)
-
-plt.figure(figsize=(6, 5))
-plt.imshow(cv2.cvtColor(line_img, cv2.COLOR_BGR2RGB))
-plt.title("Detected Lines")
-plt.axis("off")
-plt.show()
-```
-# Step 10: Lane Detection Logic
-
-```
-left_fit = []
-right_fit = []
+lines = cv2.HoughLinesP(edges, rho=1, theta=np.pi/180, threshold=100, minLineLength=50, maxLineGap=10)
+output_image = image.copy()
 
 if lines is not None:
-    for x1, y1, x2, y2 in lines.reshape(-1, 4):
-        if x1 == x2:
-            continue
-        slope = (y2 - y1) / (x2 - x1)
-        intercept = y1 - slope * x1
-        # Image y-axis points down: left lane has negative slope, right lane positive
-        if slope < -0.3:
-            left_fit.append((slope, intercept))
-        elif slope > 0.3:
-            right_fit.append((slope, intercept))
-
-def make_points(y_bottom, y_top, fit):
-    slope, intercept = fit
-    x_bottom = int((y_bottom - intercept) / slope)
-    x_top = int((y_top - intercept) / slope)
-    return (x_bottom, y_bottom, x_top, y_top)
-
-h = img.shape[0]
-y_bottom = h
-y_top = int(h * 0.6)
-
-lane_img = np.zeros_like(img)
-
-if len(left_fit) > 0:
-    x1, y1, x2, y2 = make_points(y_bottom, y_top, np.mean(left_fit, axis=0))
-    cv2.line(lane_img, (x1, y1), (x2, y2), (0, 0, 255), 8)
-
-if len(right_fit) > 0:
-    x1, y1, x2, y2 = make_points(y_bottom, y_top, np.mean(right_fit, axis=0))
-    cv2.line(lane_img, (x1, y1), (x2, y2), (0, 0, 255), 8)
-
-final = cv2.addWeighted(img, 0.8, lane_img, 1, 0)
-
-plt.figure(figsize=(8, 6))
-plt.imshow(cv2.cvtColor(final, cv2.COLOR_BGR2RGB))
-plt.title("Final Lane Detection Output")
-plt.axis("off")
-plt.show()
+    for line in lines:
+        x1, y1, x2, y2 = line[0]
+        cv2.line(output_image, (x1, y1), (x2, y2), (0, 255, 0), 2)
+plt.imshow(cv2.cvtColor(output_image, cv2.COLOR_BGR2RGB))
+plt.title('Hough Transform - Line Detection')
+plt.axis('off')
 ```
-# Expected Output
-Original image
-image
-# Grayscale image
-image
-# Thresholded image
-image
-# ROI masked image
-image
-# Edge detected image
-image
-# Smoothed image
-image
-# Detected lines
-image
-# Final lane detection output
-image
+<img width="592" height="361" alt="image" src="https://github.com/user-attachments/assets/5f64a2c3-9b94-4aa4-bfa4-8a3e16da4a58" />
 # Result
 Thus, the lane detection pipeline is successfully implemented by completing the missing code sections. The system detects and highlights lane lines effectively.
+
