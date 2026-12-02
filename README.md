@@ -78,6 +78,9 @@ plt.title('Hough Transform - Line Detection')
 plt.axis('off')
 ```
 <img width="592" height="361" alt="image" src="https://github.com/user-attachments/assets/5f64a2c3-9b94-4aa4-bfa4-8a3e16da4a58" />
-# Result
+
+
+
+# Result:
 Thus, the lane detection pipeline is successfully implemented by completing the missing code sections. The system detects and highlights lane lines effectively.
 
